@@ -1,0 +1,41 @@
+# Docker Compose — Local Development Infrastructure
+# Provides PostgreSQL and Redis for the notification service.
+#
+# Usage:
+#   docker compose up -d        # Start services
+#   docker compose down          # Stop services
+#   docker compose down -v       # Stop + remove volumes (reset data)
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: notify-postgres
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_DB: notifications
+      POSTGRES_USER: notify_user
+      POSTGRES_PASSWORD: notify_pass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U notify_user -d notifications']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: notify-redis
+    ports:
+      - '6379:6379'
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
+    driver: local
